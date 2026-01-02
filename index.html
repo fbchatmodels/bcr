@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Baccarat VIP</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #064e3b; color: white; text-align: center; margin: 0; padding: 15px; user-select: none; }
+        .header { font-size: 22px; font-weight: bold; color: #fbbf24; margin-bottom: 15px; text-transform: uppercase; }
+        
+        /* Khu vực bàn chơi */
+        .table-area { background: rgba(0,0,0,0.2); border: 2px solid #fbbf24; border-radius: 20px; padding: 15px; margin-bottom: 20px; }
+        .cards-container { display: flex; justify-content: space-around; margin-bottom: 10px; }
+        .side-box { width: 45%; }
+        .side-name { font-weight: bold; font-size: 16px; margin-bottom: 8px; }
+        
+        /* Hiệu ứng lá bài */
+        .card { 
+            width: 50px; height: 75px; background: white; border-radius: 5px; 
+            display: inline-block; color: black; font-size: 18px; font-weight: bold;
+            line-height: 75px; margin: 3px; position: relative;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            transform: rotateY(180deg); transition: transform 0.6s;
+        }
+        .card.flipped { transform: rotateY(0deg); }
+        .card.red { color: #e11d48; }
+        
+        /* Nút đặt cược */
+        .bet-buttons { display: flex; gap: 8px; margin-bottom: 15px; }
+        .bet-btn { flex: 1; padding: 12px 0; border: none; border-radius: 10px; font-weight: bold; color: white; opacity: 0.6; transition: 0.3s; }
+        .bet-btn.active { opacity: 1; transform: scale(1.05); outline: 3px solid #fbbf24; }
+        .p-btn { background: #2563eb; }
+        .t-btn { background: #059669; }
+        .b-btn { background: #dc2626; }
+
+        input { width: 100%; padding: 15px; box-sizing: border-box; border-radius: 12px; border: none; background: #065f46; color: white; font-size: 18px; text-align: center; margin-bottom: 15px; border: 1px solid #047857; }
+        .confirm-btn { width: 100%; padding: 18px; border-radius: 12px; border: none; background: #fbbf24; color: #064e3b; font-size: 18px; font-weight: bold; cursor: pointer; }
+        .confirm-btn:disabled { background: #9ca3af; }
+    </style>
+</head>
+<body>
+    <div class="header">♣️ BACCARAT VIP ♦️</div>
+
+    <div class="table-area">
+        <div class="cards-container">
+            <div class="side-box">
+                <div class="side-name" style="color: #60a5fa;">PLAYER</div>
+                <div id="p-cards">
+                    <div class="card" id="p1">?</div>
+                    <div class="card" id="p2">?</div>
+                </div>
+            </div>
+            <div class="side-box">
+                <div class="side-name" style="color: #f87171;">BANKER</div>
+                <div id="b-cards">
+                    <div class="card" id="b1">?</div>
+                    <div class="card" id="b2">?</div>
+                </div>
+            </div>
+        </div>
+        <div id="msg" style="color: #fbbf24; height: 20px;">Chọn cửa và nhập tiền cược</div>
+    </div>
+
+    <div class="bet-buttons">
+        <button class="bet-btn p-btn" onclick="select('PLAYER', this)">PLAYER</button>
+        <button class="bet-btn t-btn" onclick="select('TIE', this)">HÒA</button>
+        <button class="bet-btn b-btn" onclick="select('BANKER', this)">BANKER</button>
+    </div>
+
+    <input type="number" id="amount" placeholder="Số tiền cược..." value="10000">
+    <button id="main-btn" class="confirm-btn" onclick="startGame()">XÁC NHẬN CƯỢC</button>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+
+        let choice = null;
+        const suits = ['♠','♣','♥️','♦️'];
+        const values = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+
+        function select(side, btn) {
+            choice = side;
+            document.querySelectorAll('.bet-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        function getRandomCard() {
+            const v = values[Math.floor(Math.random() * values.length)];
+            const s = suits[Math.floor(Math.random() * suits.length)];
+            return { v, s, isRed: s === '♥️' || s === '♦️' };
+        }
+
+        function drawCard(id) {
+            const cardEl = document.getElementById(id);
+            const card = getRandomCard();
+            cardEl.innerText = card.v + card.s;
+            if (card.isRed) cardEl.classList.add('red');
+            cardEl.classList.add('flipped');
+        }
+
+        function startGame() {
+            const amt = document.getElementById('amount').value;
+            if(!choice || amt < 1000) return alert("Vui lòng chọn cửa và tiền cược hợp lệ!");
+
+            document.getElementById('main-btn').disabled = true;
+            document.getElementById('msg').innerText = "Đang chia bài...";
+
+            // Hiệu ứng chia từng lá
+            setTimeout(() => drawCard('p1'), 300);
+            setTimeout(() => drawCard('b1'), 600);
+            setTimeout(() => drawCard('p2'), 900);
+            setTimeout(() => {
+                drawCard('b2');
+                document.getElementById('msg').innerText = "Đang gửi kết quả...";
+                
+                // Gửi về Bot xử lý tiền
+                setTimeout(() => {
+                    tg.sendData(JSON.stringify({
+                        game: "baccarat",
+                        side: choice,
+                        amount: parseInt(amt)
+                    }));
+                    tg.close();
+                }, 1000);
+            }, 1200);
+        }
+    </script>
+</body>
+</html>
